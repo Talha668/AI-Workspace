@@ -1,13 +1,36 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { apiService } from '../../services/api';
 import { PaperAirplaneIcon } from '@heroicons/react/24/solid';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 
 export default function ChatBar({ conversationId }: { conversationId: number }) {
   const [query, setQuery] = useState('');
   const [messages, setMessages] = useState<Array<{ role: string; text: string }>>([]);
 
-  // Scroll container ref
+  // Fixed typo: hostoryQuery -> historyQuery
+  const historyQuery = useQuery({
+    queryKey: ['conversation', conversationId],
+    queryFn: () => apiService.getConversation(conversationId),
+  });
+
+  // 1. Clear local messages first when switching conversations
+  useEffect(() => {
+    setMessages([]);
+  }, [conversationId]);
+
+  // 2. Seed messages from the backend when the conversation loads
+  useEffect(() => {
+    const data: any = historyQuery.data;
+    if (!data) return;
+    const history = (data.messages ?? []).map((m: any) => ({
+      role: m.message_type === 'user' ? 'user' : 'ai',
+      text: m.content,
+    }));
+    setMessages(history);
+  }, [historyQuery.data]);
+
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const sendMutation = useMutation({
@@ -21,7 +44,6 @@ export default function ChatBar({ conversationId }: { conversationId: number }) 
     },
   });
 
-  // Scrolls the container directly to the bottom whenever messages or pending state changes
   useEffect(() => {
     const el = scrollRef.current;
     if (el) el.scrollTop = el.scrollHeight;
@@ -30,7 +52,6 @@ export default function ChatBar({ conversationId }: { conversationId: number }) 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
     if (!query.trim() || sendMutation.isPending) return;
-
     const userText = query;
     setMessages((prev) => [...prev, { role: 'user', text: userText }]);
     setQuery('');
@@ -38,12 +59,7 @@ export default function ChatBar({ conversationId }: { conversationId: number }) 
   };
 
   return (
-    // 1. Outermost full-height container
     <div className="flex h-full min-h-0 flex-col overflow-hidden bg-white dark:bg-slate-900">
-      
-      {/* Optional: If you want a header inside this component, put it right here */}
-
-      {/* 2. Messages — the ONLY scrollable region */}
       <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto bg-slate-50 dark:bg-slate-950/60">
         <div className="mx-auto max-w-3xl space-y-4 px-4 py-6">
           {messages.map((msg, i) => (
@@ -55,14 +71,19 @@ export default function ChatBar({ conversationId }: { conversationId: number }) 
                     : 'border border-slate-200 bg-white text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100'
                 }`}
               >
-                {msg.text}
+                {msg.role === 'user' ? (
+                  msg.text
+                ) : (
+                  <div className="prose prose-sm max-w-none dark:prose-invert">
+                    <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.text}</ReactMarkdown>
+                  </div>
+                )}
               </div>
             </div>
           ))}
-
           {sendMutation.isPending && (
             <div className="flex justify-start">
-              <div className="animate-pulse rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
+              <div className="animate-pulse rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text--slate-400">
                 AI is thinking...
               </div>
             </div>
@@ -70,7 +91,6 @@ export default function ChatBar({ conversationId }: { conversationId: number }) 
         </div>
       </div>
 
-      {/* 3. Composer — pinned to the bottom */}
       <div className="shrink-0 border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/60">
         <form onSubmit={handleSend} className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
           <input

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiService } from '../services/api';
@@ -74,8 +74,8 @@ export default function WorkSpaceDetail() {
     if (!workspaceId) return;
     setSaving(true);
     apiService.updateWorkspace(workspaceId, { name, description })
-      .then((res) => {
-        queryClient.setQueryData(['workspace', workspaceId], res.data);
+      .then((res: any) => {
+        queryClient.setQueryData(['workspace', workspaceId], res);
         queryClient.invalidateQueries({ queryKey: ['workspaces'] });
         setShowEdit(false);
       })

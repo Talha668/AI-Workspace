@@ -1,10 +1,10 @@
-import axios, { type AxiosInstance } from 'axios';
-import axios, { AxiosError } from 'axios';
+import axios, { type AxiosInstance, type AxiosError } from 'axios';
+
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
 class ApiService {
-  private api: AxiosInstance;
+  api: AxiosInstance;
 
   constructor() {
     this.api = axios.create({
@@ -156,7 +156,9 @@ class ApiService {
 
   // Conversation endpoints
   async getConversations(workspaceId: number) {
-    const response = await this.api.get(`/conversations/?workspace=${workspaceId}`);
+    const response = await this.api.get('/conversations/', {
+      params: workspaceId ? { workspace: workspaceId } : {},
+    });
     return response.data;
   }
 

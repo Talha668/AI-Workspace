@@ -3,11 +3,14 @@ import { createRoot } from 'react-dom/client';
 import './index.css';
 import App from './App.tsx';
 
-// This wrapper forces ANY hidden error to show up on the white screen
-class ErrorBoundary extends React.Component<{}, { hasError: boolean; error: Error | null }> {
-  state = { hasError: false, error: null };
+type ErrorBoundaryProps = { children?: React.ReactNode };
+type ErrorBoundaryState = { hasError: boolean; error: Error | null };
 
-  static getDerivedStateFromError(error: Error) {
+// This wrapper forces ANY hidden error to show up on the white screen
+class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  state: ErrorBoundaryState = { hasError: false, error: null };
+
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
     return { hasError: true, error };
   }
 
@@ -15,7 +18,7 @@ class ErrorBoundary extends React.Component<{}, { hasError: boolean; error: Erro
     if (this.state.hasError) {
       return (
         <div style={{ padding: '40px', backgroundColor: '#fee2e2', margin: '20px', border: '2px solid red', fontFamily: 'monospace' }}>
-          <h1 style={{ color: 'red', fontSize: '24px' }}>🚨 REACT CRASH DETECTED 🚨</h1>
+          <h1 style={{ color: 'red', fontSize: '24px' }}>REACT CRASH DETECTED</h1>
           <p style={{ marginTop: '10px' }}><strong>Error Message:</strong> {this.state.error?.message}</p>
           <pre style={{ whiteSpace: 'pre-wrap', color: 'black', marginTop: '20px', backgroundColor: '#fff', padding: '10px', borderRadius: '5px' }}>
             {this.state.error?.stack}
