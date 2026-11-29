@@ -131,7 +131,7 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 52428800  # 50MB
 
 # Ai Settings
 GEMINI_API_KEY = config('GEMINI_API_KEY', default='') 
-GEMINI_MODEL = 'gemini-3.6-flash'
+GEMINI_MODEL = 'gemini-3.5-flash-lite'
 
 # Vector Database Dettings
 VECTOR_DIMENSIONS = 768  # gemini enbedding dimensions

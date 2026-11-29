@@ -155,7 +155,7 @@ class ApiService {
   }
 
   // Conversation endpoints
-  async getConversations(workspaceId: number) {
+  async getConversations(workspaceId?: number) {
     const response = await this.api.get('/conversations/', {
       params: workspaceId ? { workspace: workspaceId } : {},
     });

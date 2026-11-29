@@ -52,7 +52,7 @@ function App() {
             <Route path="workspaces" element={<Workspaces />} />
             <Route path="workspaces/:id" element={<WorkspaceDetail />} />
             <Route path="conversations" element={<Conversations />} />
-            <Route path="conversations/:conversationId" element={<ConversationPage />} />
+            <Route path="conversations/:id" element={<ConversationPage />} />
           </Route>
           
           {/* Catch all */}
