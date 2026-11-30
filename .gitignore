@@ -8,6 +8,8 @@ env/
 *.egg-info/
 dist/
 *.egg
+build/
+dist/
 
 # Django
 backend/media/
