@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { apiService } from '../../services/api';
@@ -11,6 +11,7 @@ type ChatMessage = { role: 'user' | 'ai'; text: string };
 export default function ChatBar({ conversationId }: { conversationId: number }) {
   const [query, setQuery] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const queryClient = useQueryClient();
 
   // Scroll container ref
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -47,9 +48,14 @@ export default function ChatBar({ conversationId }: { conversationId: number }) 
         // Response shape differs from what we expect — pull the saved reply from history
         historyQuery.refetch();
       }
+      queryClient.invalidateQueries({ queryKey: ['conversation', conversationId] });
+      queryClient.invalidateQueries({ queryKey: ['conversations'] });
     },
     onError: () => {
-      setMessages((prev) => [...prev, { role: 'ai', text: 'Error: Failed to get response from AI.' }]);
+      setMessages((prev) => [
+        ...prev,
+        { role: 'ai', text: 'Error: Failed to get response from AI.' },
+      ]);
     },
   });
 
@@ -62,7 +68,6 @@ export default function ChatBar({ conversationId }: { conversationId: number }) 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
     if (!query.trim() || sendMutation.isPending) return;
-
     const userText = query;
     setMessages((prev) => [...prev, { role: 'user', text: userText }]);
     setQuery('');
@@ -73,12 +78,16 @@ export default function ChatBar({ conversationId }: { conversationId: number }) 
     // 1. Outermost full-height container
     <div className="flex h-full min-h-0 flex-col overflow-hidden bg-white dark:bg-slate-900">
       {/* 2. Messages — the ONLY scrollable region */}
-      <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto bg-slate-50 dark:bg-slate-950/60">
+      <div
+        ref={scrollRef}
+        className="flex-1 min-h-0 overflow-y-auto bg-slate-50 dark:bg-slate-950/60"
+      >
         <div className="mx-auto max-w-3xl space-y-4 px-4 py-6">
           {historyQuery.isLoading && (
-            <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">Loading chat...</p>
+            <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">
+              Loading chat...
+            </p>
           )}
-
           {!historyQuery.isLoading && messages.length === 0 && (
             <div className="py-16 text-center">
               <p className="text-base font-medium text-slate-700 dark:text-slate-300">
@@ -89,9 +98,11 @@ export default function ChatBar({ conversationId }: { conversationId: number }) 
               </p>
             </div>
           )}
-
           {messages.map((msg, i) => (
-            <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+            <div
+              key={i}
+              className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+            >
               <div
                 className={`max-w-[70%] rounded-2xl px-4 py-2 text-sm ${
                   msg.role === 'user'
@@ -109,7 +120,6 @@ export default function ChatBar({ conversationId }: { conversationId: number }) 
               </div>
             </div>
           ))}
-
           {sendMutation.isPending && (
             <div className="flex justify-start">
               <div className="animate-pulse rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
@@ -122,7 +132,10 @@ export default function ChatBar({ conversationId }: { conversationId: number }) 
 
       {/* 3. Composer — pinned to the bottom */}
       <div className="shrink-0 border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/60">
-        <form onSubmit={handleSend} className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
+        <form
+          onSubmit={handleSend}
+          className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3"
+        >
           <input
             type="text"
             value={query}

@@ -7,17 +7,20 @@ on:
     branches: [ main ]
 
 jobs:
-  backend-tests:
+  backend:
     name: Backend (Django)
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
 
     services:
       postgres:
         image: pgvector/pgvector:pg16
         env:
-          POSTGRES_DB: ai_workspace
-          POSTGRES_USER: user
-          POSTGRES_PASSWORD: 123
+          POSTGRES_DB: ci_db
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: ci_password
         ports:
           - 5432:5432
         options: >-
@@ -36,8 +39,18 @@ jobs:
           --health-timeout 5s
           --health-retries 5
 
-    # Dummy values for every env var settings.py reads.
-    # If a step fails complaining about a missing setting, add it here.
+    # Throwaway credentials for the temporary CI container only.
+    # Your real values live in backend/.env and are never committed.
+    env:
+      DEBUG: 'True'
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      DB_NAME: ci_db
+      DB_USER: ci_user
+      DB_PASSWORD: ci_password
+      DB_HOST: localhost
+      DB_PORT: '5432'
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+
     steps:
       - name: Check out code
         uses: actions/checkout@v4
@@ -45,32 +58,30 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: '3.13'
           cache: pip
 
       - name: Install backend dependencies
-        run: |
-          cd backend
-          pip install -r requirements.txt
-
-      - name: Apply migrations
-        run: |
-          cd backend
-          python manage.py migrate --noinput
+        run: pip install -r requirements.txt
 
       - name: Django system checks
-        run: |
-          cd backend
-          python manage.py check
+        run: python manage.py check
+
+      - name: Check for missing migrations
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Apply migrations
+        run: python manage.py migrate --noinput
 
       - name: Run tests
-        run: |
-          cd backend
-          python manage.py test -v 2
+        run: python manage.py test -v 2
 
-  frontend-build:
+  frontend:
     name: Frontend (Vite build)
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
 
     steps:
       - name: Check out code
@@ -80,13 +91,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
 
       - name: Install frontend dependencies
-        run: |
-          cd frontend
-          npm install
+        run: npm ci
 
       - name: Build frontend
-        run: |
-          cd frontend
-          npm run build
+        run: npm run build

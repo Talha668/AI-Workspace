@@ -13,4 +13,4 @@ class DocumentEmbedding(models.Model):
         ordering = ['chunk_index']
 
     def __str__(self):
-        return f"{self.document.title} - Chunk {self.chunk_index}"     
+        return f"{self.document.title} - Chunk {self.chunk_index}"
