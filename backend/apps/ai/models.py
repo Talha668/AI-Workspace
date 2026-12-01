@@ -5,7 +5,7 @@ from apps.workspaces.models import Document
 class DocumentEmbedding(models.Model):
     document = models.ForeignKey(Document, on_delete=models.CASCADE, related_name='embeddings')
     chunk_text = models.TextField()
-    embedding = models.JSONField()   # store mmemory as JSON
+    embedding = models.JSONField()   # store memory as JSON
     chunk_index = models.IntegerField()
     created_at = models.DateTimeField(auto_now_add=True)
 
